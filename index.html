@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>引力理赔快讯生成器</title>
+  <!-- Noto Sans SC (body) + ZCOOL KuaiLe (round title) -->
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+KuaiLe&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="page-header">
+    <h1>引力理赔快讯生成器</h1>
+    <p>填写内容，一键生成专属海报</p>
+  </div>
+
+  <div id="form-panel">
+
+    <!-- Card 1: 基本信息 -->
+    <div class="form-card">
+      <div class="form-card-title">基本信息</div>
+      <div class="form-row">
+        <label>团队名称</label>
+        <span class="form-fixed">明亚引力团队</span>
+      </div>
+      <div class="form-row">
+        <label for="pub-date">日期</label>
+        <input type="date" id="pub-date">
+      </div>
+      <div class="form-row">
+        <label for="issue-no">期号</label>
+        <div class="issue-row">
+          <input type="number" id="issue-no" min="1" placeholder="如：300">
+          <span class="issue-hint">期（自动累加）</span>
+          <button id="btn-issue-plus" type="button">+1</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: 案件概览 -->
+    <div class="form-card">
+      <div class="form-card-title">案件概览</div>
+      <div class="form-row">
+        <label for="insured">① 客户</label>
+        <input type="text" id="insured" placeholder="性别及年龄，如：女，35岁">
+      </div>
+      <div class="form-row">
+        <label for="ins-type">② 险种</label>
+        <input type="text" id="ins-type" placeholder="如：医疗险">
+      </div>
+      <div class="form-row">
+        <label for="product">③ 产品及保费</label>
+        <input type="text" id="product" placeholder="如：众民保中高端医疗险 2238元/年">
+      </div>
+      <div class="form-row">
+        <label for="incident">④ 出险事由</label>
+        <input type="text" id="incident" placeholder="如：肺部感染住院">
+      </div>
+      <div class="form-row">
+        <label for="amount">⑤ 理赔金额</label>
+        <input type="text" id="amount" placeholder="如：411.3元">
+      </div>
+      <div class="form-row">
+        <label for="turnaround">⑥ 理赔时效</label>
+        <input type="text" id="turnaround" placeholder="如：1个工作日">
+      </div>
+      <div class="form-row">
+        <label for="broker">⑦ 经纪人</label>
+        <input type="text" id="broker" placeholder="如：张三">
+      </div>
+    </div>
+
+    <!-- Card 3: 案件详情及重点关注 -->
+    <div class="form-card">
+      <div class="form-card-title">案件详情及重点关注</div>
+      <div class="form-row">
+        <label for="case-review">内容</label>
+        <textarea id="case-review" placeholder="在此输入案件详情及重点关注内容…" rows="6"></textarea>
+      </div>
+    </div>
+
+    <!-- Card 4: 附图 -->
+    <div class="form-card">
+      <div class="form-card-title">附图（结案通知书等）</div>
+      <div class="form-row">
+        <label>附图</label>
+        <div class="upload-area">
+          <label for="upload-img" class="upload-label">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            点击上传图片
+          </label>
+          <input type="file" id="upload-img" accept="image/*">
+          <img id="upload-preview" alt="预览">
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /#form-panel -->
+
+  <!-- Preview area -->
+  <div id="preview-section">
+    <p class="preview-title">海报预览（向下滚动查看完整效果）</p>
+    <canvas id="poster-canvas"></canvas>
+  </div>
+
+  <!-- Sticky action buttons -->
+  <div id="action-bar">
+    <button id="btn-preview">预览海报</button>
+    <button id="btn-download">保存图片</button>
+  </div>
+
+  <!-- WeChat long-press save modal -->
+  <div id="wechat-modal" class="hidden">
+    <div class="modal-inner">
+      <div class="modal-instruction">
+        <strong>长按图片 → 保存到相册</strong>
+        保存后可发送给客户或朋友圈
+      </div>
+      <img id="modal-poster-img" src="" alt="海报">
+      <button id="modal-close">关闭</button>
+    </div>
+  </div>
+
+  <script src="poster.js"></script>
+</body>
+</html>

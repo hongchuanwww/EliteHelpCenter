@@ -1,0 +1,60 @@
+<!-- Password screen -->
+<view wx:if="{{!authed}}" class="login-wrap">
+  <view class="login-box">
+    <text class="login-title">管理员登录</text>
+    <input class="login-input" password placeholder="请输入管理密码"
+           value="{{inputPass}}" bindinput="onPassInput" />
+    <view class="login-btn" bindtap="doLogin">确认</view>
+    <text wx:if="{{loginError}}" class="login-err">密码错误，请重试</text>
+  </view>
+</view>
+
+<!-- Submission list -->
+<view wx:else class="admin-wrap">
+  <view class="admin-header">
+    <text class="admin-title">理赔快讯 · 提交记录</text>
+    <text class="admin-count">共 {{total}} 条</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading-tip">加载中…</view>
+
+  <scroll-view scroll-y class="list-scroll">
+    <view wx:for="{{list}}" wx:key="index" class="record-card">
+      <view class="record-row">
+        <text class="rec-label">期号</text>
+        <text class="rec-val">{{item.issueNo}}</text>
+        <text class="rec-label ml">日期</text>
+        <text class="rec-val">{{item.date}}</text>
+      </view>
+      <view class="record-row">
+        <text class="rec-label">经纪人</text>
+        <text class="rec-val bold">{{item.broker}}</text>
+        <text class="rec-label ml">客户</text>
+        <text class="rec-val">{{item.insured}}</text>
+      </view>
+      <view class="record-row">
+        <text class="rec-label">险种</text>
+        <text class="rec-val">{{item.insType}}</text>
+        <text class="rec-label ml">理赔金额</text>
+        <text class="rec-val bold accent">{{item.amount}}</text>
+      </view>
+      <view class="record-row">
+        <text class="rec-label">理赔时效</text>
+        <text class="rec-val">{{item.turnaround}}</text>
+      </view>
+      <view class="record-row">
+        <text class="rec-label">产品</text>
+        <text class="rec-val">{{item.product}}</text>
+      </view>
+      <view wx:if="{{item.posterUrl}}" class="record-poster" bindtap="viewPoster" data-url="{{item.posterUrl}}">
+        <image src="{{item.posterUrl}}" mode="widthFix" class="poster-thumb" />
+        <text class="view-hint">点击查看海报</text>
+      </view>
+      <text class="rec-time">{{item.createdAt}}</text>
+    </view>
+
+    <view wx:if="{{list.length === 0 && !loading}}" class="empty-tip">暂无提交记录</view>
+
+    <view wx:if="{{hasMore}}" class="load-more" bindtap="loadMore">加载更多</view>
+  </scroll-view>
+</view>

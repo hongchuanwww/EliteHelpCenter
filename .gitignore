@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Build artifacts
+server/server.zip
+
+# Secrets
+server/.env
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Claude
+.claude/
+
+# WeChat devtools
+miniprogram/miniprogram_npm/
+
+# Screenshots
+*.png
+*.jpg
+*.webp
+!miniprogram/**/*.png
+!miniprogram/**/*.jpg
+
+# Deploy script has secrets hardcoded
+server/deploy.js
+server/serverless.yml

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>样本预览</title>
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Sans+SC:wght@400;500;700&family=ZCOOL+KuaiLe&display=swap">
+  <style>
+    body { margin: 0; background: #E0E0E0; display: flex; justify-content: center; padding: 20px; }
+    canvas { max-width: 100%; box-shadow: 0 4px 20px rgba(0,0,0,0.2); border-radius: 6px; }
+    #status { position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+              background: #333; color: #fff; padding: 6px 16px; border-radius: 20px; font-family: sans-serif; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div id="status">字体加载中…</div>
+<canvas id="poster-canvas"></canvas>
+
+<script>
+// ── Inject sample data ──────────────────────────────────────
+const SAMPLE = {
+  date:       '2026年4月1日',
+  issueNo:    '第301期',
+  insured:    '女，42岁',
+  insType:    '百万医疗险',
+  product:    '平安e生保·长期版  3200元/年',
+  incident:   '乳腺癌确诊住院手术',
+  amount:     '187,430元',
+  turnaround: '3个工作日',
+  broker:     '李明亚',
+  caseReview: '客户于2024年10月在北京协和医院确诊乳腺癌，随即办理住院手术，历时21天，总医疗费用约198,000元，其中医保报销约10,570元，自费187,430元。\n\n经纪人李明亚在客户出院当日收集全套理赔材料，通过明亚在线系统提交平安保险公司。保险公司于3个工作日内完成核赔，全额赔付187,430元，赔付比例100%。\n\n【重点关注】本案客户投保时如实告知了乳腺增生病史，核保通过。提示：如实健康告知是保障理赔顺利的关键，切勿侥幸隐瞒。',
+};
+
+// ── Canvas constants (mirrors poster.js) ───────────────────
+const W         = 750;
+const FONT      = "'ZCOOL KuaiLe', 'STXingkai', cursive";
+const FONT_SANS = "'Noto Sans SC', 'PingFang SC', 'Heiti SC', 'Microsoft YaHei', sans-serif";
+
+const C_BG        = '#F5F0E8';
+const C_BG_DOT    = 'rgba(0,0,0,0.05)';
+const C_HEADER_BG = '#FFFFFF';
+const C_WHITE_BOX = '#FFFFFF';
+const C_DARK      = '#2D2D2D';
+const C_LABEL     = '#666666';
+const C_ACCENT    = '#D4A017';
+const C_BORDER    = '#E8E8E8';
+const C_FOOTER_BG = '#F0C040';
+
+const PAD       = 28;
+const BOX_PAD   = 24;
+const GAP       = 16;
+const LINE_H    = 46;
+const FONT_BODY = 24;
+const ROW_H     = 52;
+
+function roundRect(ctx, x, y, w, h, r) {
+  if (w < 2*r) r = w/2; if (h < 2*r) r = h/2;
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+function wrapText(ctx, text, x, y, maxW, lh, draw) {
+  if (!text) return y;
+  let curY = y;
+  for (const para of text.split('\n')) {
+    if (!para.trim()) { curY += lh * 0.5; continue; }
+    let line = '';
+    for (const ch of para) {
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxW && line.length > 0) {
+        if (draw) ctx.fillText(line, x, curY);
+        line = ch; curY += lh;
+      } else line = test;
+    }
+    if (line) { if (draw) ctx.fillText(line, x, curY); curY += lh; }
+  }
+  return curY;
+}
+
+function drawShadowBox(ctx, x, y, w, h) {
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,0.08)'; ctx.shadowBlur=12; ctx.shadowOffsetY=3;
+  ctx.fillStyle=C_WHITE_BOX; roundRect(ctx,x,y,w,h,10); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle=C_BORDER; ctx.lineWidth=1; roundRect(ctx,x,y,w,h,10); ctx.stroke();
+}
+
+function drawSectionTitle(ctx, title, centerY) {
+  ctx.font=`700 40px 'Microsoft YaHei', 'PingFang SC', 'Heiti SC', sans-serif`; ctx.fillStyle=C_DARK;
+  ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText(title, W/2, centerY);
+  const tw = ctx.measureText(title).width;
+  ctx.strokeStyle=C_ACCENT; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(W/2-tw/2,centerY+10); ctx.lineTo(W/2+tw/2,centerY+10); ctx.stroke();
+}
+
+function render(uploadedImage, qrImage) {
+  const canvas = document.getElementById('poster-canvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+
+  // Heights
+  const HEADER_H = 52, HERO_H = 120;
+  // Section 1 height: 5 rows, unified title spacing
+  const SECTION1_H = 100 + 26 + 5*ROW_H + 20;
+  const SECTION2_TITLE_H = 126;
+  ctx.font = `${FONT_BODY}px ${FONT_SANS}`;
+  const caseBot = wrapText(ctx, SAMPLE.caseReview, 0, SECTION2_TITLE_H, W-PAD*2-BOX_PAD*2, LINE_H, false);
+  const SECTION2_H = caseBot + 28;
+  const imgW = W - PAD * 2;
+  const UPLOAD_H = Math.round(imgW * (4/3));
+  const FOOTER_H = 160;
+  const total = PAD + HEADER_H+GAP + HERO_H+GAP + SECTION1_H+GAP + SECTION2_H+GAP + UPLOAD_H+GAP + FOOTER_H + PAD;
+
+  canvas.width  = W*dpr; canvas.height = total*dpr;
+  canvas.style.width='375px'; canvas.style.height='auto';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  // Background
+  ctx.fillStyle=C_BG; ctx.fillRect(0,0,W,total);
+  ctx.fillStyle=C_BG_DOT;
+  for(let x=12;x<W;x+=24) for(let y=12;y<total;y+=24) ctx.fillRect(x,y,2,2);
+
+  let y = PAD;
+
+  // Header — light warm-gold block with art font
+  ctx.fillStyle='#FDF6E3'; ctx.fillRect(0,y,W,HEADER_H);
+  ctx.strokeStyle=C_ACCENT; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(0,y+HEADER_H); ctx.lineTo(W,y+HEADER_H); ctx.stroke();
+  ctx.font=`400 40px ${FONT}`; ctx.fillStyle='#5C4033';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('明亚引力团队', W/2, y+HEADER_H/2);
+  y += HEADER_H+GAP;
+
+  // Hero — block style
+  const BLOCK_H=HERO_H-16, blockY=y+8;
+  const leftW=430;
+  ctx.fillStyle='#8B5E52'; roundRect(ctx,PAD,blockY,leftW,BLOCK_H,8); ctx.fill();
+  ctx.font=`700 56px 'Microsoft YaHei', 'PingFang SC', 'Heiti SC', sans-serif`; ctx.fillStyle='#FFFFFF';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('引力理赔快讯', PAD+leftW/2, blockY+BLOCK_H/2);
+
+  const rightX=PAD+leftW+12, rightW=W-PAD-rightX;
+  ctx.fillStyle=C_ACCENT; roundRect(ctx,rightX,blockY,rightW,BLOCK_H,8); ctx.fill();
+  ctx.font=`400 38px ${FONT}`; ctx.fillStyle='#FFFFFF';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(SAMPLE.issueNo, rightX+rightW/2, blockY+BLOCK_H/2-16);
+  ctx.font=`400 20px ${FONT_SANS}`; ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.fillText(SAMPLE.date, rightX+rightW/2, blockY+BLOCK_H/2+22);
+  y += HERO_H+GAP;
+
+  // Section 1
+  drawShadowBox(ctx,PAD,y,W-PAD*2,SECTION1_H);
+  drawSectionTitle(ctx,'理 赔 概 览',y+50);
+  const FONT_SM=26, colW=(W-PAD*2-BOX_PAD*2-16)/2, fullW=W-PAD*2-BOX_PAD*2;
+  const x0=PAD+BOX_PAD, x1=x0+colW+16;
+  let rowY=y+100+FONT_SM;
+  ctx.textBaseline='alphabetic';
+
+  function drawField(num,label,value,bold,baseX,fy,maxW){
+    ctx.font=`500 ${FONT_SM}px ${FONT_SANS}`; ctx.fillStyle=C_ACCENT; ctx.textAlign='left';
+    ctx.fillText(num,baseX,fy);
+    ctx.font=`500 ${FONT_SM}px ${FONT_SANS}`; ctx.fillStyle=C_LABEL;
+    ctx.fillText(label+'：',baseX+28,fy);
+    const labelW=ctx.measureText(label+'：').width, valX=baseX+28+labelW, valMaxW=baseX+maxW-valX;
+    ctx.font=bold?`700 ${FONT_SM}px ${FONT_SANS}`:`500 ${FONT_SM}px ${FONT_SANS}`; ctx.fillStyle=C_DARK;
+    let val=value||'';
+    if(val&&ctx.measureText(val).width>valMaxW){
+      while(val.length>0&&ctx.measureText(val+'…').width>valMaxW) val=val.slice(0,-1); val+='…';
+    }
+    ctx.fillText(val,valX,fy);
+    if(bold&&value){
+      const uw=Math.min(ctx.measureText(val).width,valMaxW);
+      ctx.strokeStyle=C_DARK; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(valX,fy+3); ctx.lineTo(valX+uw,fy+3); ctx.stroke();
+    }
+  }
+
+  drawField('①','客户',   SAMPLE.insured,    false, x0, rowY, colW);
+  drawField('②','险种',   SAMPLE.insType,    false, x1, rowY, colW);  rowY+=ROW_H;
+  drawField('③','产品及保费',SAMPLE.product,  false, x0, rowY, fullW); rowY+=ROW_H;
+  drawField('④','出险事由',SAMPLE.incident,   false, x0, rowY, fullW); rowY+=ROW_H;
+  drawField('⑤','理赔金额',SAMPLE.amount,     true,  x0, rowY, colW);
+  drawField('⑥','理赔时效',SAMPLE.turnaround, true,  x1, rowY, colW);  rowY+=ROW_H;
+  drawField('⑦','经纪人', SAMPLE.broker,     false, x0, rowY, fullW);
+  y += SECTION1_H+GAP;
+
+  // Section 2
+  drawShadowBox(ctx,PAD,y,W-PAD*2,SECTION2_H);
+  drawSectionTitle(ctx,'理赔详情及重点关注',y+50);
+  ctx.font=`${FONT_BODY}px ${FONT_SANS}`; ctx.fillStyle=C_DARK;
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  wrapText(ctx,SAMPLE.caseReview,PAD+BOX_PAD,y+126,W-PAD*2-BOX_PAD*2,LINE_H,true);
+  y += SECTION2_H+GAP;
+
+  // Uploaded image (3:4 crop)
+  const srcW=uploadedImage.naturalWidth, srcH=uploadedImage.naturalHeight;
+  const targetRatio=UPLOAD_H/imgW, srcRatio=srcH/srcW;
+  let sx,sy,sw,sh;
+  if(srcRatio>targetRatio){ sw=srcW; sh=Math.round(srcW*targetRatio); sx=0; sy=Math.round((srcH-sh)/2); }
+  else { sh=srcH; sw=Math.round(srcH/targetRatio); sy=0; sx=Math.round((srcW-sw)/2); }
+  ctx.save();
+  roundRect(ctx,PAD,y,imgW,UPLOAD_H,8); ctx.clip();
+  ctx.drawImage(uploadedImage,sx,sy,sw,sh,PAD,y,imgW,UPLOAD_H);
+  ctx.restore();
+  ctx.strokeStyle=C_BORDER; ctx.lineWidth=1;
+  roundRect(ctx,PAD,y,imgW,UPLOAD_H,8); ctx.stroke();
+  y += UPLOAD_H+GAP;
+
+  // Footer with real QR code
+  ctx.fillStyle=C_FOOTER_BG; ctx.fillRect(0,y,W,FOOTER_H);
+  const qrSize=FOOTER_H-24, qrX=W/2-qrSize/2, qrY=y+12;
+  ctx.fillStyle='#FFFFFF'; roundRect(ctx,qrX-4,qrY-4,qrSize+8,qrSize+8,6); ctx.fill();
+  if(qrImage) {
+    ctx.drawImage(qrImage,qrX,qrY,qrSize,qrSize);
+  } else {
+    ctx.font=`20px ${FONT_SANS}`; ctx.fillStyle=C_LABEL;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('公众号二维码',W/2,y+FOOTER_H/2);
+  }
+
+  document.getElementById('status').textContent='✓ 样本生成完成';
+}
+
+// Load both images + font, then render
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null); // graceful fallback
+    img.src = src;
+  });
+}
+
+document.fonts.ready.then(async () => {
+  document.getElementById('status').textContent='图片加载中…';
+  const [uploadedImage, qrImage] = await Promise.all([
+    loadImage('claim.png'),
+    loadImage('QR Code.jpg'),
+  ]);
+  document.getElementById('status').textContent='渲染中…';
+  render(uploadedImage, qrImage);
+});
+</script>
+</body>
+</html>

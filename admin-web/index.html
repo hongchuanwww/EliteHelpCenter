@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>理赔快讯 · 管理后台</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; background: #F0F0F0; color: #333; }
+
+    /* Login */
+    #login-screen {
+      display: flex; align-items: center; justify-content: center; height: 100vh;
+    }
+    .login-box {
+      background: #FFF; border-radius: 12px; padding: 40px 36px;
+      width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    .login-box h2 { font-size: 22px; margin-bottom: 24px; text-align: center; }
+    .login-box input {
+      width: 100%; border: 1px solid #DDD; border-radius: 8px;
+      padding: 12px 14px; font-size: 15px; margin-bottom: 16px; outline: none;
+    }
+    .login-box button {
+      width: 100%; background: #F0C040; border: none; border-radius: 8px;
+      padding: 13px; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    #login-err { color: #E53935; font-size: 13px; margin-top: 10px; text-align: center; }
+
+    /* Admin */
+    #admin-screen { display: none; }
+    .top-bar {
+      background: #F0C040; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .top-bar h1 { font-size: 20px; color: #1A1A1A; }
+    .top-bar span { font-size: 14px; color: #555; }
+
+    .content { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+
+    table {
+      width: 100%; border-collapse: collapse; background: #FFF;
+      border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+    thead { background: #FAF3DC; }
+    th { padding: 12px 14px; font-size: 13px; color: #666; text-align: left; white-space: nowrap; }
+    td { padding: 12px 14px; font-size: 14px; border-top: 1px solid #F5F5F5; vertical-align: top; }
+    tr:hover td { background: #FAFAFA; }
+
+    .thumb { width: 80px; border-radius: 4px; cursor: pointer; }
+    .amount { font-weight: 700; color: #D4A017; }
+    .broker { font-weight: 700; }
+    .case-text { max-width: 260px; white-space: pre-wrap; font-size: 12px; color: #666; }
+    .time { font-size: 12px; color: #AAA; white-space: nowrap; }
+
+    .pagination {
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; padding: 24px 0;
+    }
+    .pagination button {
+      padding: 8px 20px; border: 1px solid #DDD; border-radius: 6px;
+      background: #FFF; cursor: pointer; font-size: 14px;
+    }
+    .pagination button:disabled { opacity: 0.4; cursor: default; }
+    .pagination span { font-size: 14px; color: #666; }
+
+    .loading { text-align: center; padding: 60px; color: #999; font-size: 16px; }
+  </style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="login-screen">
+  <div class="login-box">
+    <h2>管理员登录</h2>
+    <input type="password" id="pass-input" placeholder="请输入管理密码" />
+    <button onclick="doLogin()">确认登录</button>
+    <div id="login-err"></div>
+  </div>
+</div>
+
+<!-- Admin -->
+<div id="admin-screen">
+  <div class="top-bar">
+    <h1>理赔快讯 · 提交记录</h1>
+    <span id="total-label"></span>
+  </div>
+  <div class="content">
+    <div id="loading" class="loading">加载中…</div>
+    <table id="data-table" style="display:none">
+      <thead>
+        <tr>
+          <th>期号</th><th>日期</th><th>经纪人</th><th>客户</th>
+          <th>险种</th><th>产品及保费</th><th>出险事由</th>
+          <th>理赔金额</th><th>理赔时效</th><th>详情摘要</th>
+          <th>海报</th><th>附图</th><th>提交时间</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div class="pagination">
+      <button id="btn-prev" onclick="changePage(-1)" disabled>上一页</button>
+      <span id="page-label">第 1 页</span>
+      <button id="btn-next" onclick="changePage(1)">下一页</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_BASE   = 'https://1317490131-jnaw2tuq0o.ap-shanghai.tencentscf.com';
+  const ADMIN_PASS = 'admin123';
+  let currentPage  = 1;
+  let totalCount   = 0;
+  const PAGE_SIZE  = 20;
+
+  function doLogin() {
+    const pass = document.getElementById('pass-input').value;
+    if (pass === ADMIN_PASS) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('admin-screen').style.display = 'block';
+      fetchData(1);
+    } else {
+      document.getElementById('login-err').textContent = '密码错误，请重试';
+    }
+  }
+
+  // Allow Enter key to login
+  document.getElementById('pass-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  function fetchData(page) {
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('data-table').style.display = 'none';
+    fetch(`${API_BASE}/list?password=${ADMIN_PASS}&page=${page}`)
+      .then(r => r.json())
+      .then(res => {
+        if (!res.success) { alert('加载失败: ' + res.error); return; }
+        totalCount = res.total;
+        currentPage = page;
+        document.getElementById('total-label').textContent = `共 ${totalCount} 条`;
+        document.getElementById('page-label').textContent = `第 ${page} 页 / 共 ${Math.ceil(totalCount/PAGE_SIZE)} 页`;
+        document.getElementById('btn-prev').disabled = page <= 1;
+        document.getElementById('btn-next').disabled = page * PAGE_SIZE >= totalCount;
+        renderTable(res.data);
+      })
+      .catch(() => alert('网络错误'));
+  }
+
+  function renderTable(rows) {
+    const tbody = document.getElementById('table-body');
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.issueNo || ''}</td>
+        <td>${r.date || ''}</td>
+        <td class="broker">${r.broker || ''}</td>
+        <td>${r.insured || ''}</td>
+        <td>${r.insType || ''}</td>
+        <td>${r.product || ''}</td>
+        <td>${r.incident || ''}</td>
+        <td class="amount">${r.amount || ''}</td>
+        <td>${r.turnaround || ''}</td>
+        <td><div class="case-text">${(r.caseReview || '').slice(0,80)}${r.caseReview && r.caseReview.length > 80 ? '…' : ''}</div></td>
+        <td>${r.posterUrl ? `<a href="${r.posterUrl}" target="_blank"><img src="${r.posterUrl}" class="thumb"></a>` : '-'}</td>
+        <td>${r.docUrl ? `<a href="${r.docUrl}" target="_blank"><img src="${r.docUrl}" class="thumb"></a>` : '-'}</td>
+        <td class="time">${r.createdAt ? r.createdAt.replace('T',' ').slice(0,19) : ''}</td>
+      </tr>
+    `).join('');
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('data-table').style.display = 'table';
+  }
+
+  function changePage(delta) {
+    fetchData(currentPage + delta);
+  }
+</script>
+</body>
+</html>

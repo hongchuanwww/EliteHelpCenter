@@ -1,0 +1,102 @@
+<view class="page-header">
+  <text class="page-title">引力理赔快讯生成器</text>
+  <text class="page-sub">填写内容，一键生成专属海报</text>
+</view>
+
+<view class="form-panel">
+
+  <!-- Card 1: 基本信息 -->
+  <view class="form-card">
+    <view class="form-card-title">基本信息</view>
+    <view class="form-row">
+      <text class="label">团队名称</text>
+      <text class="form-fixed">明亚引力团队</text>
+    </view>
+    <view class="form-row">
+      <text class="label">日期</text>
+      <picker mode="date" value="{{pubDate}}" bindchange="onDateChange">
+        <view class="picker-val">{{pubDate}}</view>
+      </picker>
+    </view>
+    <view class="form-row">
+      <text class="label">期号</text>
+      <text class="form-fixed">{{issueNo ? '第 ' + issueNo + ' 期' : '加载中…'}}</text>
+    </view>
+  </view>
+
+  <!-- Card 2: 理赔概览 -->
+  <view class="form-card">
+    <view class="form-card-title">理赔概览</view>
+    <view class="form-row">
+      <text class="label">① 客户</text>
+      <input value="{{insured}}" bindinput="onInsuredInput" placeholder="性别及年龄，如：女，35岁" class="input-flex" />
+    </view>
+    <view class="form-row">
+      <text class="label">② 险种</text>
+      <input value="{{insType}}" bindinput="onInsTypeInput" placeholder="如：医疗险" class="input-flex" />
+    </view>
+    <view class="form-row">
+      <text class="label">③ 产品及保费</text>
+      <input value="{{product}}" bindinput="onProductInput" placeholder="如：众民保医疗险 2238元/年" class="input-flex" />
+    </view>
+    <view class="form-row">
+      <text class="label">④ 出险事由</text>
+      <input value="{{incident}}" bindinput="onIncidentInput" placeholder="如：肺部感染住院" class="input-flex" />
+    </view>
+    <view class="form-row">
+      <text class="label">⑤ 理赔金额</text>
+      <input value="{{amount}}" bindinput="onAmountInput" placeholder="如：411.3元" class="input-flex" />
+    </view>
+    <view class="form-row">
+      <text class="label">⑥ 理赔时效</text>
+      <input value="{{turnaround}}" bindinput="onTurnaroundInput" placeholder="如：1个工作日" class="input-flex" />
+    </view>
+    <view class="form-row">
+      <text class="label">⑦ 经纪人</text>
+      <input value="{{broker}}" bindinput="onBrokerInput" placeholder="如：张三" class="input-flex" />
+    </view>
+  </view>
+
+  <!-- Card 3: 理赔详情 -->
+  <view class="form-card">
+    <view class="form-card-title">理赔详情及重点关注</view>
+    <view class="form-row">
+      <text class="label">内容</text>
+      <textarea value="{{caseReview}}" bindinput="onCaseReviewInput" placeholder="在此输入案件详情及重点关注内容…" class="textarea-flex" auto-height maxlength="-1" />
+    </view>
+  </view>
+
+  <!-- Card 4: 附图 -->
+  <view class="form-card">
+    <view class="form-card-title">附图（结案通知书等）</view>
+    <view class="form-row">
+      <text class="label">附图</text>
+      <view class="upload-area" bindtap="chooseImage">
+        <image wx:if="{{uploadedSrc}}" src="{{uploadedSrc}}" class="upload-preview" mode="aspectFit" />
+        <view wx:else class="upload-placeholder">
+          <text class="upload-icon">＋</text>
+          <text class="upload-hint">点击上传图片</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+</view>
+
+<!-- Action bar (form page) -->
+<view class="action-bar">
+  <view class="btn-preview" bindtap="renderPoster">预览海报</view>
+</view>
+
+<!-- ── Preview overlay ── -->
+<view class="preview-overlay" wx:if="{{previewVisible}}">
+  <scroll-view class="preview-scroll" scroll-y>
+    <view class="preview-scroll-inner">
+      <canvas type="2d" id="poster-canvas" class="poster-canvas" style="width:{{canvasDisplayW}}px;height:{{canvasDisplayH}}px;" />
+    </view>
+  </scroll-view>
+  <view class="preview-action-bar">
+    <view class="btn-back" bindtap="closePreview">返回修改</view>
+    <view class="btn-download" bindtap="savePoster">上传并保存海报</view>
+  </view>
+</view>

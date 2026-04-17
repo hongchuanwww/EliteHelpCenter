@@ -1,0 +1,6 @@
+page {
+  background: #F0F0F0;
+  font-family: 'PingFang SC', 'Heiti SC', sans-serif;
+  font-size: 28rpx;
+  color: #333;
+}

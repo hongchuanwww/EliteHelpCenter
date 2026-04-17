@@ -1,0 +1,10 @@
+{
+  "pages": ["pages/index/index", "pages/admin/index"],
+  "window": {
+    "navigationBarTitleText": "引力理赔快讯生成器",
+    "navigationBarBackgroundColor": "#F0C040",
+    "navigationBarTextStyle": "black"
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}
